@@ -1,0 +1,78 @@
+FROM docker.io/nvidia/cuda:12.6.3-cudnn-devel-ubuntu24.04 as BUILD_OPENCV_WHEEL_312
+ENV PYTHON_MAJOR=3
+ENV PYTHON_MINOR=12
+ENV PYTHON_VERSION=${PYTHON_MAJOR}.${PYTHON_MINOR}
+ENV TORCH_VERSION=2.7
+ENV CPVER=cp${PYTHON_MAJOR}${PYTHON_MINOR}
+ENV DEBIAN_FRONTEND=noninteractive
+ENV TZ=America/New_York
+ENV CUDA_HOME=/usr/local/cuda
+ENV OPENCV_VERSION=4.11.0
+
+RUN cp /dependencies/*.sources /etc/apt/sources.list.d/ && \
+    apt-get update --fix-missing && \
+    apt-get -y upgrade && \
+    apt-get -y install --no-install-recommends \
+        python${PYTHON_VERSION} \
+        python${PYTHON_VERSION}-dev \
+        python${PYTHON_VERSION}-venv
+
+RUN /usr/bin/python${PYTHON_VERSION} -m venv /venv && \
+    echo '#!/bin/bash' > /usr/local/bin/pycli && \
+    echo 'source /venv/bin/activate && python "$@"' >> /usr/local/bin/pycli && \
+    echo '#!/bin/bash' > /usr/local/bin/pypip && \
+    echo 'source /venv/bin/activate && pip "$@"' >> /usr/local/bin/pypip && \
+    chmod a+x /usr/local/bin/pycli && \
+    chmod a+x /usr/local/bin/pypip
+
+RUN /usr/local/bin/pypip install --upgrade pip && \
+    /usr/local/bin/pypip install numpy h5py && \
+    ln -s /venv/lib/python${PYTHON_VERSION}/site-packages/numpy/_core/include/numpy /usr/include/numpy
+
+RUN apt-get -y install \
+        git \
+        cmake \
+        make \
+        build-essential \
+        unzip \
+        ffmpeg \
+        libhdf5-dev \
+        libfreetype-dev \
+        libharfbuzz-dev \
+        pkg-config \
+        checkinstall \
+        libopenblas-dev \
+        liblapack-dev \
+        libatlas-base-dev \
+        libavcodec-dev \
+        libavformat-dev \
+        libavif-dev \
+        libavutil-dev \
+        libswscale-dev \
+        libjpeg8-dev \
+        libpng-dev \
+        libtiff5-dev \
+        libdc1394-dev \
+        libxine2-dev \
+        libv4l-dev \
+        libgstreamer1.0 \
+        libgstreamer1.0-dev \
+        libgstreamer-plugins-base1.0-0 \
+        libgstreamer-plugins-base1.0-dev \
+        gstreamer1.0-plugins-ugly \
+        libglew-dev \
+        libpostproc-dev \
+        libeigen3-dev \
+        libtbb12 \
+        libtbb-dev \
+        zlib1g-dev \
+        libsm6 \
+        libxext6 \
+        libxrender1 \
+        wget 
+
+RUN git -C /build_temp/opencv-python pull || git clone --recursive https://github.com/opencv/opencv-python.git /build_temp/opencv-python
+
+RUN unzip -u -d /build_temp /dependencies/Video_Codec_SDK_12.2.72.zip
+WORKDIR /build_temp/opencv-python
+RUN . /dependencies/environment.bash && pypip wheel . --verbose --wheel-dir /wheels

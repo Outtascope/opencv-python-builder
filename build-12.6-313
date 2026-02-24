@@ -1,0 +1,11 @@
+#!/bin/bash
+##############################################################
+# Copyright 2026 Michigan State University Board of Trustees #
+# Licensed under the MIT License - see LICENSE.txt           #
+##############################################################
+
+podman build --no-cache \
+       --volume $(pwd)/build_temp:/build_temp \
+       --volume $(pwd)/dependencies:/dependencies \
+       --volume $(pwd)/wheels:/wheels \
+       -f Containerfile-12.6-313
